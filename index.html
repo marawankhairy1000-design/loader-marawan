@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>فيديو تلقائي</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: #000;
+            overflow: hidden;
+            position: relative;
+            font-family: 'Arial', sans-serif;
+        }
+
+        /* الحاوية العلوية */
+        .top-area {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            width: 92%;
+            max-width: 560px;
+        }
+
+        /* النص 3D الأبيض */
+        .marawan-loader {
+            font-family: 'Arial Black', 'Impact', sans-serif;
+            font-size: 2.4rem;
+            font-weight: 900;
+            color: #ffffff;
+            letter-spacing: 2px;
+            text-align: center;
+            white-space: nowrap;
+            text-shadow:
+                0 1px 0 #ccc,
+                0 2px 0 #c9c9c9,
+                0 3px 0 #bbb,
+                0 4px 0 #b9b9b9,
+                0 5px 0 #aaa,
+                0 6px 1px rgba(0,0,0,.1),
+                0 0 5px rgba(0,0,0,.1),
+                0 1px 3px rgba(0,0,0,.3),
+                0 3px 5px rgba(0,0,0,.2),
+                0 5px 10px rgba(0,0,0,.25),
+                0 10px 10px rgba(0,0,0,.2),
+                0 20px 20px rgba(0,0,0,.15);
+            animation: floatText 3s ease-in-out infinite;
+        }
+
+        @keyframes floatText {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        /* عنوان INPUT */
+        .input-label {
+            color: #fff;
+            font-size: 1.3rem;
+            font-weight: 900;
+            letter-spacing: 2px;
+            text-shadow: 0 2px 6px rgba(0,0,0,0.8);
+            font-family: 'Arial Black', 'Impact', sans-serif;
+        }
+
+        /* صف رفع الملف */
+        .file-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            flex-wrap: wrap;
+        }
+
+        .file-btn {
+            padding: 10px 22px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #ffffff, #d9d9d9);
+            color: #000;
+            font-family: 'Arial Black', 'Impact', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 900;
+            letter-spacing: 1px;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(255,255,255,0.3);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            user-select: none;
+        }
+
+        .file-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px rgba(255,255,255,0.4);
+        }
+
+        .file-btn:active {
+            transform: translateY(0);
+        }
+
+        .file-name {
+            color: #fff;
+            font-size: 0.85rem;
+            font-weight: 700;
+            max-width: 240px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+            direction: ltr;
+        }
+
+        /* المربع الطويل */
+        .code-input {
+            width: 100%;
+            height: 160px;
+            padding: 16px;
+            border-radius: 14px;
+            border: 2px solid rgba(255,255,255,0.5);
+            background: rgba(255,255,255,0.12);
+            color: #fff;
+            font-size: 1.1rem;
+            font-weight: 700;
+            outline: none;
+            text-align: center;
+            direction: ltr;
+            resize: none;
+            backdrop-filter: blur(6px);
+            font-family: 'Arial', sans-serif;
+        }
+
+        .code-input::placeholder {
+            color: rgba(255,255,255,0.65);
+            font-weight: 500;
+            font-size: 1rem;
+        }
+
+        .code-input:focus {
+            border-color: #fff;
+            background: rgba(255,255,255,0.2);
+        }
+
+        .code-input.dragover {
+            border-color: #00ff96;
+            background: rgba(0,255,150,0.15);
+        }
+
+        /* زر CONFIRM */
+        .confirm-btn {
+            padding: 12px 40px;
+            border-radius: 12px;
+            border: none;
+            background: linear-gradient(135deg, #ffffff, #d9d9d9);
+            color: #000;
+            font-family: 'Arial Black', 'Impact', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 900;
+            letter-spacing: 2px;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(255,255,255,0.3);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .confirm-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px rgba(255,255,255,0.4);
+        }
+
+        .confirm-btn:active {
+            transform: translateY(0);
+        }
+
+        /* منطقة OUTPUT (مخفية أولاً) */
+        .output-area {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            margin-top: 8px;
+        }
+
+        .output-area.show {
+            display: flex;
+        }
+
+        .output-label {
+            color: #fff;
+            font-size: 1.3rem;
+            font-weight: 900;
+            letter-spacing: 2px;
+            text-shadow: 0 2px 6px rgba(0,0,0,0.8);
+            font-family: 'Arial Black', 'Impact', sans-serif;
+        }
+
+        /* مربع اللون */
+        .color-box {
+            width: 100%;
+            min-height: 90px;
+            max-height: 180px;
+            overflow-y: auto;
+            padding: 14px;
+            border-radius: 14px;
+            border: 2px solid rgba(255,255,255,0.6);
+            backdrop-filter: blur(6px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-weight: 900;
+            font-size: 1rem;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+            direction: ltr;
+            text-align: left;
+            overflow-wrap: anywhere;
+            white-space: pre-wrap;
+            background: rgba(255,255,255,0.12);
+            transition: background 0.4s ease;
+            user-select: text;
+        }
+
+        /* أزرار OUTPUT */
+        .output-actions {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .action-btn {
+            padding: 10px 22px;
+            border-radius: 12px;
+            border: none;
+            font-family: 'Arial Black', 'Impact', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 900;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .copy-btn {
+            background: linear-gradient(135deg, #00ff96, #00cc78);
+            color: #000;
+            box-shadow: 0 4px 14px rgba(0,255,150,0.3);
+        }
+
+        .refresh-btn {
+            background: linear-gradient(135deg, #ffffff, #d9d9d9);
+            color: #000;
+            box-shadow: 0 4px 14px rgba(255,255,255,0.3);
+        }
+
+        .action-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .action-btn:active {
+            transform: translateY(0);
+        }
+
+        video {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: -1;
+        }
+        @media (max-height: 760px) {
+            .top-area { top: 10px; max-height: calc(100vh - 20px); overflow-y: auto; padding-bottom: 12px; }
+            .code-input { height: 120px; }
+            .marawan-loader { font-size: 1.9rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- العنوان + INPUT + رفع ملف + المربع + الزر + OUTPUT -->
+    <div class="top-area">
+        <div class="marawan-loader">MARAWAN-LOADER🫦</div>
+        <div class="input-label">INPUT:👇</div>
+
+        <!-- ✅ رفع ملف -->
+        <div class="file-row">
+            <label class="file-btn" for="fileInput">📂 UPLOAD FILE</label>
+            <input type="file" id="fileInput" accept=".lua,.txt,text/plain" hidden>
+            <span class="file-name" id="fileName">No file selected</span>
+        </div>
+
+        <textarea class="code-input" id="codeInput" placeholder="Enter code here or upload a .lua file..."></textarea>
+        <button class="confirm-btn" id="confirmBtn">CONFIRM</button>
+
+        <!-- OUTPUT يظهر بعد الضغط -->
+        <div class="output-area" id="outputArea">
+            <div class="output-label">OUTPUT:👇</div>
+            <div class="color-box" id="colorBox">—</div>
+            <div class="output-actions">
+                <button class="action-btn copy-btn" id="copyBtn">COPYOUTPUT</button>
+                <button class="action-btn refresh-btn" id="refreshBtn">REFRESH WEBSITE</button>
+            </div>
+        </div>
+    </div>
+
+    <video 
+        id="myVideo"
+        src="https://files.catbox.moe/40fcfm.mp4"
+        autoplay
+        loop
+        muted 
+        playsinline
+        preload="auto">
+        Your browser does not support the video tag.
+    </video>
+
+    <script>
+        const codeInput = document.getElementById('codeInput');
+        const confirmBtn = document.getElementById('confirmBtn');
+        const outputArea = document.getElementById('outputArea');
+        const colorBox = document.getElementById('colorBox');
+        const copyBtn = document.getElementById('copyBtn');
+        const refreshBtn = document.getElementById('refreshBtn');
+        const fileInput = document.getElementById('fileInput');
+        const fileName = document.getElementById('fileName');
+        let currentOutput = '';
+
+        // The background video stays independent from the Lua input.
+        const video = document.getElementById('myVideo');
+        video.muted = true; // Required for reliable autoplay on iPhone/Safari.
+        video.play().catch(() => {});
+
+        /* ============ ✅ قراءة الملف المرفوع ============ */
+        function readFile(file) {
+            if (!file) return;
+            fileName.textContent = file.name;
+            const reader = new FileReader();
+            reader.onload = () => {
+                codeInput.value = String(reader.result || '');
+                codeInput.scrollTop = 0;
+            };
+            reader.onerror = () => {
+                fileName.textContent = 'FAILED TO READ FILE';
+                codeInput.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        fileInput.addEventListener('change', () => {
+            const file = fileInput.files && fileInput.files[0];
+            if (!file) {
+                fileName.textContent = 'No file selected';
+                return;
+            }
+            readFile(file);
+        });
+
+        // ✅ Drag & Drop على المربع
+        codeInput.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            codeInput.classList.add('dragover');
+        });
+        codeInput.addEventListener('dragleave', () => {
+            codeInput.classList.remove('dragover');
+        });
+        codeInput.addEventListener('drop', (e) => {
+            e.preventDefault();
+            codeInput.classList.remove('dragover');
+            const file = e.dataTransfer.files && e.dataTransfer.files[0];
+            if (file) readFile(file);
+        });
+
+        /* ============ التحويل ============ */
+        async function convertCode() {
+            const code = codeInput.value.trim();
+            outputArea.classList.add('show');
+            currentOutput = '';
+
+            if (!code) {
+                colorBox.textContent = 'ERROR: Please enter Lua code or upload a file';
+                colorBox.style.background = 'rgba(255,255,255,0.12)';
+                return;
+            }
+
+            confirmBtn.disabled = true;
+            confirmBtn.textContent = 'PLEASE WAIT...';
+            colorBox.textContent = 'Generating loadstring...';
+            colorBox.style.background = 'rgba(255,255,255,0.12)';
+
+            try {
+                const response = await fetch('/api/convert', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code })
+                });
+                const data = await response.json();
+
+                if (!response.ok || data.error || !data.loadstring) {
+                    throw new Error(data.error || `HTTP ${response.status}`);
+                }
+
+                currentOutput = data.loadstring;
+                colorBox.textContent = currentOutput;
+                colorBox.style.background = 'rgba(0, 190, 110, 0.28)';
+                confirmBtn.textContent = 'DONE';
+            } catch (error) {
+                colorBox.textContent = 'ERROR: ' + error.message;
+                colorBox.style.background = 'rgba(180, 0, 0, 0.28)';
+                confirmBtn.textContent = 'TRY AGAIN';
+            } finally {
+                confirmBtn.disabled = false;
+                setTimeout(() => { confirmBtn.textContent = 'CONFIRM'; }, 1500);
+            }
+        }
+
+        confirmBtn.addEventListener('click', convertCode);
+        codeInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) convertCode();
+        });
+
+        copyBtn.addEventListener('click', async () => {
+            if (!currentOutput) return;
+            try {
+                await navigator.clipboard.writeText(currentOutput);
+            } catch {
+                const temporary = document.createElement('textarea');
+                temporary.value = currentOutput;
+                document.body.appendChild(temporary);
+                temporary.select();
+                document.execCommand('copy');
+                temporary.remove();
+            }
+            copyBtn.textContent = 'COPIED';
+            setTimeout(() => { copyBtn.textContent = 'COPYOUTPUT'; }, 1500);
+        });
+
+        refreshBtn.addEventListener('click', () => location.reload());
+    </script>
+</body>
+</html>
